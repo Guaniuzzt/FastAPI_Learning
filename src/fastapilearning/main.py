@@ -1,5 +1,7 @@
 
-from fastapi import FastAPI
+from turtle import title
+
+from fastapi import FastAPI, Path
 
 app = FastAPI(title="FastApiLearning")
 
@@ -14,5 +16,9 @@ async def read_item(item_id: int, q: str | None = None):
     return {"item_id": item_id, "q": q}
 
 @app.get("/name/{name}")
-async def read_root(name: str):
+async def hello_name(name: str):
     return {"message": f"Hello FastAPI {name}" }
+
+@app.get(path="/book/{book_id}")
+async def get_book(book_id: int=Path(..., gt=0,le=101)):
+    return {"book_id": book_id, "title": f"这是第{book_id}本书"}

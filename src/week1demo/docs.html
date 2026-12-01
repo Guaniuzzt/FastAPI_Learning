@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>week1demo · 代码与流程梳理</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #656d76;
+    --line: #d8dee4;
+    --accent: #2563eb;
+    --accent-soft: #dbeafe;
+    --green: #15803d;
+    --green-soft: #dcfce7;
+    --amber: #b45309;
+    --amber-soft: #fef3c7;
+    --red: #b91c1c;
+    --red-soft: #fee2e2;
+    --code-bg: #0f172a;
+    --code-ink: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.7;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+  nav {
+    position: sticky; top: 0; align-self: start;
+    height: 100vh; padding: 28px 18px;
+    background: #0f172a; color: #cbd5e1;
+  }
+  nav .brand { color: #fff; font-weight: 700; font-size: 16px; }
+  nav .brand small { display: block; color: #64748b; font-weight: 400; font-size: 12px; margin: 2px 0 18px; }
+  nav h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #64748b; margin: 0 0 10px; }
+  nav a { display: block; padding: 6px 10px; border-radius: 6px; color: #cbd5e1; font-size: 14px; }
+  nav a:hover { background: #1e293b; text-decoration: none; color: #fff; }
+
+  main { padding: 36px 48px 80px; max-width: 1080px; }
+  header.hero {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 60%, #38bdf8 100%);
+    color: #fff; border-radius: 16px; padding: 36px 40px; margin-bottom: 36px;
+  }
+  header.hero h1 { margin: 0 0 8px; font-size: 30px; }
+  header.hero p { margin: 0; opacity: .92; max-width: 780px; }
+  header.hero blockquote {
+    margin: 18px 0 0; padding: 12px 16px; border-left: 4px solid #fff;
+    background: rgba(255,255,255,.12); border-radius: 6px; font-weight: 600;
+  }
+
+  section { margin-bottom: 52px; }
+  h2.sec {
+    font-size: 22px; margin: 0 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--line);
+    display: flex; align-items: center; gap: 10px;
+  }
+  h2.sec .num {
+    display: inline-block; min-width: 30px; height: 30px; line-height: 30px; text-align: center;
+    background: var(--accent); color: #fff; border-radius: 8px; font-size: 14px;
+  }
+  h3 { font-size: 17px; margin: 28px 0 10px; }
+  h4 { margin: 0 0 6px; font-size: 16px; }
+  p code, li code, td code, .msg code {
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+    background: #eef2f7; padding: 1px 6px; border-radius: 4px; font-size: .9em; color: #be185d;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 20px 24px; margin: 14px 0;
+  }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .layer { border-top: 4px solid; }
+  .layer.protocol { border-color: #2563eb; }
+  .layer.transport { border-color: #0891b2; }
+  .layer.engineering { border-color: #7c3aed; }
+  .layer .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
+  .layer ul { margin: 0; padding-left: 18px; font-size: 14px; color: #334155; }
+
+  pre {
+    background: var(--code-bg); color: var(--code-ink); border-radius: 10px;
+    padding: 16px 18px; overflow-x: auto; font-size: 13.5px; line-height: 1.6;
+    font-family: "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  pre .file { display: block; color: #94a3b8; font-size: 12px; margin-bottom: 8px; }
+  pre.tree { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  pre.tree .d { color: #7c3aed; font-weight: 700; }
+  pre.tree .c { color: #64748b; }
+  .cmt { color: #7dd3fc; }
+  .kw { color: #c084fc; }
+  .str { color: #86efac; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 10px; overflow: hidden; font-size: 14px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+  th { background: #eef2f7; font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  .pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .pill.ok { background: var(--green-soft); color: var(--green); }
+  .pill.warn { background: var(--amber-soft); color: var(--amber); }
+  .pill.err { background: var(--red-soft); color: var(--red); }
+  .pill.info { background: var(--accent-soft); color: var(--accent); }
+
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px 0; }
+  .flow .node {
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 14px; font-size: 14px; min-width: 150px; box-shadow: 0 1px 2px rgba(0,0,0,.05);
+  }
+  .flow .node strong { display: block; color: var(--accent); font-size: 13px; }
+  .flow .node small { color: var(--muted); }
+  .flow .node.tool { border-color: #0891b2; }
+  .flow .node.tool strong { color: #0891b2; }
+  .flow .arrow { color: var(--muted); font-size: 20px; }
+
+  .gates { display: grid; gap: 6px; margin: 14px 0; }
+  .gate {
+    display: grid; grid-template-columns: 34px 1fr 200px; gap: 12px; align-items: center;
+    background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 14px;
+  }
+  .gate .n { font-weight: 700; color: #fff; background: #0891b2; border-radius: 6px; text-align: center; font-size: 12px; }
+  .gate .fail { text-align: right; }
+
+  .timeline { display: grid; gap: 10px; margin: 16px 0; }
+  .msg {
+    display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 14px; align-items: start;
+    background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px;
+  }
+  .msg .role { font-weight: 700; font-size: 13px; text-align: center; padding: 4px 0; border-radius: 6px; margin-top: 2px; }
+  .msg.user .role { background: var(--accent-soft); color: var(--accent); }
+  .msg.assistant .role { background: #ede9fe; color: #6d28d9; }
+  .msg.tool .role { background: #cffafe; color: #0e7490; }
+  .msg .body { font-size: 14px; min-width: 0; }
+  .msg .body pre { margin: 8px 0 0; padding: 10px 12px; font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .step-label { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .06em; margin-top: 20px; }
+
+  .callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 6px; font-size: 14px; margin: 14px 0; }
+  .callout.warn { border-color: var(--amber); background: var(--amber-soft); }
+  footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 16px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; }
+    main { padding: 24px; }
+    .grid3, .grid2 { grid-template-columns: 1fr; }
+    .gate { grid-template-columns: 34px 1fr; }
+    .gate .fail { grid-column: 2; text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand">week1demo<small>W1 串联实战 · 代码与流程</small></div>
+  <h2>目录</h2>
+  <a href="#overview">1. 总览</a>
+  <a href="#structure">2. 目录结构</a>
+  <a href="#protocol">3. 协议层：ModelClient</a>
+  <a href="#loop">4. Agent Loop</a>
+  <a href="#tools">5. 工具注册与执行</a>
+  <a href="#http">6. HTTPX 网关</a>
+  <a href="#main">7. FastAPI 入口</a>
+  <a href="#flow">8. 一次请求的完整流程</a>
+  <a href="#stop">9. 停止条件与错误处理</a>
+  <a href="#tests">10. 测试覆盖</a>
+  <a href="#run">11. 运行与验收</a>
+  <a href="#diff">12. 与教程的差异</a>
+</nav>
+
+<main>
+
+<header class="hero">
+  <h1>week1demo：把 Function Calling、HTTPX、Ruff 串进同一个 Loop</h1>
+  <p>这份文档梳理 <code>src/week1demo</code> 的代码结构与运行流程：模型只返回“想调用什么”，程序负责校验、执行、回传与停止；HTTPX 负责把调用送到外部服务；Ruff 在运行之前守住工程底线。</p>
+  <blockquote>“模型决定要做什么，程序决定能不能做、怎么做，HTTPX 负责送出去。”</blockquote>
+</header>
+
+<!-- ===================== 1 ===================== -->
+<section id="overview">
+  <h2 class="sec"><span class="num">1</span>总览：三个工具各在哪一层</h2>
+  <div class="grid3">
+    <div class="card layer protocol">
+      <span class="tag">PROTOCOL LAYER</span>
+      <h4>Function Calling</h4>
+      <ul>
+        <li>模型输出工具名 + 参数</li>
+        <li>你的程序校验并执行</li>
+        <li>结果以 <code>role=tool</code> 回传</li>
+      </ul>
+    </div>
+    <div class="card layer transport">
+      <span class="tag">TRANSPORT LAYER</span>
+      <h4>HTTPX</h4>
+      <ul>
+        <li>一个 <code>AsyncClient</code>，复用连接</li>
+        <li>分阶段超时、有界连接池</li>
+        <li><code>MockTransport</code> 无网络测试</li>
+      </ul>
+    </div>
+    <div class="card layer engineering">
+      <span class="tag">ENGINEERING LAYER</span>
+      <h4>Ruff</h4>
+      <ul>
+        <li>提交前检查与格式化</li>
+        <li>E / F / I / B / UP / SIM</li>
+        <li>不参与运行时</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout">
+    Loop 只依赖 <code>ModelClient</code> 这个 Protocol：测试时注入 FakeModel，上线时换成 <code>HTTPXModelClient</code>，循环逻辑一行不改。这是整个 demo 最核心的解耦点。
+  </div>
+
+  <h3>运行时调用链</h3>
+  <div class="flow">
+    <div class="node"><strong>POST /runs</strong><small>main.py</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>run_agent</strong><small>agent/loop.py</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>model.complete</strong><small>ModelClient 协议</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>HTTPX</strong><small>gateways/model_http.py</small></div>
+  </div>
+  <div class="flow">
+    <div class="node"><strong>tool_calls</strong><small>模型返回的意图</small></div>
+    <span class="arrow">→</span>
+    <div class="node tool"><strong>_execute_call</strong><small>校验 → 执行 → 记录</small></div>
+    <span class="arrow">→</span>
+    <div class="node tool"><strong>Tool.fn</strong><small>tools/weather.py 等</small></div>
+    <span class="arrow">→</span>
+    <div class="node"><strong>role=tool</strong><small>结果回传模型</small></div>
+  </div>
+  <div class="callout warn">
+    没有模型 API key 时，默认使用 <code>RuleBasedModel</code>（按关键词决定是否调工具），所以开箱即可跑通。接真实模型只需改环境变量，见第 11 节。
+  </div>
+</section>
+
+<!-- ===================== 2 ===================== -->
+<section id="structure">
+  <h2 class="sec"><span class="num">2</span>目录结构</h2>
+<pre class="tree"><span class="d">src/week1demo/</span>
+├── <span class="d">agent/</span>                  <span class="c"># 与传输方式无关的核心</span>
+│   ├── protocol.py         <span class="c"># ModelClient 接口（Protocol）+ Message / ToolSpec 类型</span>
+│   └── loop.py             <span class="c"># run_agent：消息循环、步数、截止时间、工具执行与审计</span>
+├── <span class="d">gateways/</span>               <span class="c"># ModelClient 的两种实现</span>
+│   ├── model_http.py       <span class="c"># HTTPXModelClient + build_client（真实模型）</span>
+│   └── model_fake.py       <span class="c"># RuleBasedModel（演示用规则模型）</span>
+├── <span class="d">tools/</span>                  <span class="c"># 工具声明与执行</span>
+│   ├── registry.py         <span class="c"># Tool（泛型 dataclass）/ ToolRegistry</span>
+│   ├── weather.py          <span class="c"># get_weather，内置数据</span>
+│   └── temperature.py      <span class="c"># celsius_to_fahrenheit，演示连续调用不同工具</span>
+├── main.py                 <span class="c"># FastAPI 入口：lifespan 管理 Client，POST /runs</span>
+└── <span class="d">tests/</span>
+    ├── test_loop.py        <span class="c"># FakeModel：八类确定性场景</span>
+    ├── test_model_http.py  <span class="c"># MockTransport：正常 / 429 / 503 / 连接失败 / 延迟 / 非法 JSON</span>
+    └── test_main.py        <span class="c"># ASGITransport：/runs 接口、lifespan、502 映射</span>
+</pre>
+  <div class="callout">
+    依赖方向是单向的：<code>main</code> → <code>agent</code> + <code>gateways</code> + <code>tools</code>；<code>agent/loop.py</code> 只认识 <code>protocol</code> 和 <code>tools/registry</code>，完全不 import httpx。
+  </div>
+</section>
+
+<!-- ===================== 3 ===================== -->
+<section id="protocol">
+  <h2 class="sec"><span class="num">3</span>协议层：ModelClient 接口</h2>
+<pre><span class="file">agent/protocol.py</span>
+<span class="kw">type</span> Message = dict[str, Any]      <span class="cmt"># OpenAI 风格消息：role / content / tool_calls / tool_call_id</span>
+<span class="kw">type</span> ToolSpec = dict[str, Any]     <span class="cmt"># 工具声明：{"type": "function", "function": {...}}</span>
+
+<span class="kw">class</span> ModelClient(Protocol):
+    <span class="kw">async def</span> complete(self, messages: list[Message], tools: list[ToolSpec]) -&gt; Message: ...</pre>
+  <div class="grid2">
+    <div class="card">
+      <h4>三个关键字段</h4>
+      <ul>
+        <li><code>tool_calls</code>：模型返回的调用列表，可能为空，也可能一次多个。</li>
+        <li><code>tool_call_id</code>：一次调用的唯一关联符，回传结果时必须原样带上。</li>
+        <li><code>role: tool</code>：告诉模型“这是工具执行结果”，不是用户的新消息。</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>为什么用 Protocol</h4>
+      <ul>
+        <li>Loop 只需要一个“能完成一次模型调用”的东西。</li>
+        <li>具体是 HTTPX、FakeModel 还是 RuleBasedModel，由外部注入。</li>
+        <li>这是后续做模型网关、降级和路由的基础。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 4 ===================== -->
+<section id="loop">
+  <h2 class="sec"><span class="num">4</span>Agent Loop：控制流都在这里</h2>
+<pre><span class="file">agent/loop.py · run_agent（略去细节）</span>
+<span class="kw">async def</span> run_agent(model, messages, tools, *, registry,
+                   max_steps=8, timeout=30.0, max_tool_errors=4) -&gt; RunResult:
+    <span class="kw">try</span>:
+        <span class="kw">async with</span> asyncio.timeout(timeout):          <span class="cmt"># 整体截止时间，不是单次请求超时</span>
+            <span class="kw">for</span> _ <span class="kw">in</span> range(max_steps):                    <span class="cmt"># 步数上限</span>
+                message = <span class="kw">await</span> model.complete(messages, tools)
+                messages.append(message)
+
+                calls = message.get(<span class="str">"tool_calls"</span>) <span class="kw">or</span> []
+                <span class="kw">if not</span> calls:                                    <span class="cmt"># 模型不再要工具 → 成功</span>
+                    <span class="kw">return</span> RunResult(answer=message[<span class="str">"content"</span>], ...)
+
+                <span class="kw">for</span> call <span class="kw">in</span> calls:                                <span class="cmt"># 串行执行，不并发</span>
+                    record, result = <span class="kw">await</span> _execute_call(call, registry, run_id)
+                    <span class="kw">if</span> record.status != <span class="str">"ok"</span> <span class="kw">and</span> 错误数 &gt; max_tool_errors:
+                        <span class="kw">raise</span> ToolErrorBudgetExceeded
+                    messages.append({<span class="str">"role"</span>: <span class="str">"tool"</span>, <span class="str">"tool_call_id"</span>: ..., <span class="str">"content"</span>: ...})
+    <span class="kw">except</span> TimeoutError:
+        <span class="kw">raise</span> RunTimeout
+    <span class="kw">raise</span> StepLimitExceeded</pre>
+
+  <h3>一次工具调用要过的六道门（_execute_call）</h3>
+  <p>模型给的 <code>name</code> 和 <code>arguments</code> 都是不可信输入。任何一道门失败，都返回<strong>结构化错误</strong>给模型，而不是让整个 Run 崩溃。</p>
+  <div class="gates">
+    <div class="gate"><span class="n">1</span><span>工具存在吗？<code>registry.get(name)</code></span><span class="fail"><span class="pill err">unknown_tool</span></span></div>
+    <div class="gate"><span class="n">2</span><span>arguments 是合法 JSON 对象吗？<code>json.loads</code></span><span class="fail"><span class="pill err">invalid_json</span></span></div>
+    <div class="gate"><span class="n">3</span><span>参数符合 Schema 吗？<code>args_model.model_validate</code></span><span class="fail"><span class="pill err">validation_failed</span></span></div>
+    <div class="gate"><span class="n">4</span><span>在工具自己的超时内返回了吗？<code>asyncio.wait_for</code></span><span class="fail"><span class="pill err">tool_timeout</span></span></div>
+    <div class="gate"><span class="n">5</span><span>执行时抛异常了吗？</span><span class="fail"><span class="pill err">tool_error</span></span></div>
+    <div class="gate"><span class="n">6</span><span>结果超过 4000 字符了吗？<code>_serialize</code></span><span class="fail"><span class="pill warn">result_truncated</span></span></div>
+  </div>
+
+  <h3>每次调用都会留下审计记录（ToolCallRecord）</h3>
+  <table>
+    <tr><th>字段</th><th>含义</th><th>示例</th></tr>
+    <tr><td><code>tool_call_id</code></td><td>模型给的调用 ID</td><td><code>call_weather</code></td></tr>
+    <tr><td><code>name</code></td><td>工具名</td><td><code>get_weather</code></td></tr>
+    <tr><td><code>idempotency_key</code></td><td><code>run_id:call_id</code>，重试时可用来去重</td><td><code>61ce17…:call_weather</code></td></tr>
+    <tr><td><code>args_summary</code></td><td>参数摘要，最多 200 字符</td><td><code>{"city": "上海"}</code></td></tr>
+    <tr><td><code>status</code></td><td>结果状态（上面六道门的标签之一或 ok）</td><td><span class="pill ok">ok</span></td></tr>
+    <tr><td><code>duration_ms</code></td><td>耗时</td><td><code>0.03</code></td></tr>
+  </table>
+</section>
+
+<!-- ===================== 5 ===================== -->
+<section id="tools">
+  <h2 class="sec"><span class="num">5</span>工具注册与执行</h2>
+<pre><span class="file">tools/registry.py</span>
+<span class="kw">@dataclass</span>(frozen=<span class="kw">True</span>, kw_only=<span class="kw">True</span>)
+<span class="kw">class</span> Tool[ArgsT: BaseModel]:
+    name: str
+    description: str                        <span class="cmt"># 描述越清楚，模型越不会选错</span>
+    args_model: <span class="kw">type</span>[ArgsT]                      <span class="cmt"># JSON Schema 和参数校验都来自它</span>
+    fn: Callable[[ArgsT], Awaitable[dict]]  <span class="cmt"># 真正执行的地方，在你的进程里</span>
+    timeout: <span class="kw">float</span> = 5.0
+
+<span class="kw">class</span> ToolRegistry:
+    register(tool)       <span class="cmt"># 重名会报错</span>
+    get(name)            <span class="cmt"># 返回 Tool 或 None</span>
+    names()              <span class="cmt"># 给 unknown_tool 错误信息用</span>
+    schemas()            <span class="cmt"># 转成 chat completions 的 tools 字段</span></pre>
+
+<pre><span class="file">tools/weather.py</span>
+<span class="kw">class</span> WeatherArgs(BaseModel):
+    model_config = ConfigDict(extra=<span class="str">"forbid"</span>)
+    city: str = Field(description=<span class="str">"城市中文名，例如 上海"</span>, min_length=1)
+
+<span class="kw">async def</span> get_weather(args: WeatherArgs) -&gt; dict[str, Any]:
+    record = _WEATHER.get(args.city)        <span class="cmt"># 内置数据：上海、北京</span>
+    <span class="kw">if</span> record <span class="kw">is</span> None:
+        <span class="kw">return</span> {<span class="str">"error"</span>: <span class="str">"unknown_city"</span>, <span class="str">"supported_cities"</span>: [...]}
+
+weather_tool = Tool(name=<span class="str">"get_weather"</span>, description=<span class="str">"查询指定城市当前天气。只有用户明确询问天气时才调用。"</span>,
+                    args_model=WeatherArgs, fn=get_weather)</pre>
+
+  <h3>registry.schemas() 生成的工具声明</h3>
+<pre><span class="file">由 Pydantic model_json_schema() 自动生成，已去掉 title</span>
+{
+  <span class="str">"type"</span>: <span class="str">"function"</span>,
+  <span class="str">"function"</span>: {
+    <span class="str">"name"</span>: <span class="str">"get_weather"</span>,
+    <span class="str">"description"</span>: <span class="str">"查询指定城市当前天气。只有用户明确询问天气时才调用。"</span>,
+    <span class="str">"parameters"</span>: {
+      <span class="str">"type"</span>: <span class="str">"object"</span>,
+      <span class="str">"properties"</span>: { <span class="str">"city"</span>: { <span class="str">"type"</span>: <span class="str">"string"</span>, <span class="str">"minLength"</span>: 1, <span class="str">"description"</span>: <span class="str">"城市中文名，例如 上海"</span> } },
+      <span class="str">"required"</span>: [<span class="str">"city"</span>],
+      <span class="str">"additionalProperties"</span>: <span class="kw">false</span>
+    }
+  }
+}</pre>
+  <div class="callout">
+    同一个 <code>WeatherArgs</code> 既告诉模型“参数长什么样”，又在执行前校验模型给的参数，不会出现“声明和校验不一致”的情况。
+  </div>
+</section>
+
+<!-- ===================== 6 ===================== -->
+<section id="http">
+  <h2 class="sec"><span class="num">6</span>HTTPX 网关：只负责“送出去”</h2>
+<pre><span class="file">gateways/model_http.py</span>
+CLIENT_TIMEOUT = httpx.Timeout(30.0, connect=5.0, write=10.0, pool=5.0)   <span class="cmt"># 分阶段超时</span>
+CLIENT_LIMITS = httpx.Limits(max_connections=20, max_keepalive_connections=10)
+
+<span class="kw">class</span> HTTPXModelClient:
+    <span class="kw">async def</span> complete(self, messages, tools) -&gt; Message:
+        response = <span class="kw">await</span> self._post_with_retry({<span class="str">"model"</span>, <span class="str">"messages"</span>, <span class="str">"tools"</span>})
+        response.raise_for_status()
+        <span class="kw">try</span>:
+            <span class="kw">return</span> response.json()[<span class="str">"choices"</span>][0][<span class="str">"message"</span>]
+        <span class="kw">except</span> (ValueError, KeyError, IndexError, TypeError):
+            <span class="kw">raise</span> ModelProtocolError(...)       <span class="cmt"># 只记录 request_id，不记录响应体</span></pre>
+
+  <h3>三类错误，互不替代</h3>
+  <table>
+    <tr><th>异常类型</th><th>含义</th><th>典型场景</th><th>/runs 返回</th></tr>
+    <tr><td><code>httpx.RequestError</code></td><td>传输层失败</td><td><code>ConnectError</code>、<code>ReadTimeout</code></td><td><span class="pill err">502</span></td></tr>
+    <tr><td><code>httpx.HTTPStatusError</code></td><td>HTTP 状态码是 4xx / 5xx</td><td>重试耗尽后仍然 429；400 不重试</td><td><span class="pill err">502</span></td></tr>
+    <tr><td><code>ModelProtocolError</code></td><td>HTTP 成功但结构不对</td><td>返回 HTML、缺少 <code>choices</code></td><td><span class="pill err">502</span></td></tr>
+  </table>
+
+  <h3>业务重试：只针对 429 / 503，且有上限</h3>
+  <ul>
+    <li>HTTPX 的 <code>HTTPTransport(retries=)</code> 只处理连接层失败，不处理 429 / 503。</li>
+    <li>这里对 429 / 503 最多重试 2 次；有 <code>Retry-After</code> 就遵守（封顶 5 秒），没有就指数退避 <code>0.5 × 2^(n-1)</code>。</li>
+    <li>400 等客户端错误不重试。</li>
+  </ul>
+  <div class="callout warn">
+    模型调用是只读的，所以重试是安全的。<strong>工具调用不能照搬这个策略</strong>：“扣款”“发消息”“创建订单”重试前必须先有幂等键，这正是 <code>ToolCallRecord.idempotency_key</code> 存在的原因。
+  </div>
+</section>
+
+<!-- ===================== 7 ===================== -->
+<section id="main">
+  <h2 class="sec"><span class="num">7</span>FastAPI 入口：服务端</h2>
+<pre><span class="file">main.py</span>
+<span class="kw">@asynccontextmanager</span>
+<span class="kw">async def</span> lifespan(app):
+    app.state.registry = build_default_registry()
+    <span class="kw">if</span> settings.model_backend == <span class="str">"http"</span>:
+        client = build_client(base_url=..., api_key=...)   <span class="cmt"># 整个应用只创建一次</span>
+        app.state.model = HTTPXModelClient(client, model=...)
+    <span class="kw">else</span>:
+        app.state.model = RuleBasedModel()
+    <span class="kw">try</span>:
+        <span class="kw">yield</span>
+    <span class="kw">finally</span>:
+        <span class="kw">if</span> client <span class="kw">is not</span> <span class="kw">None</span>:
+            <span class="kw">await</span> client.aclose()                 <span class="cmt"># 关闭时释放连接池</span>
+
+<span class="kw">@app.post</span>(<span class="str">"/runs"</span>)
+<span class="kw">async def</span> create_run(request, body: RunRequest) -&gt; RunResponse:
+    messages = [{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: body.question}]
+    result = <span class="kw">await</span> run_agent(app.state.model, messages, app.state.registry.schemas(),
+                               registry=app.state.registry)
+    <span class="kw">return</span> RunResponse(answer, steps, tool_calls)</pre>
+
+  <h3>环境变量</h3>
+  <table>
+    <tr><th>变量</th><th>默认</th><th>说明</th></tr>
+    <tr><td><code>W1_MODEL_BACKEND</code></td><td><code>fake</code></td><td><code>fake</code> 用 RuleBasedModel；<code>http</code> 用 HTTPXModelClient</td></tr>
+    <tr><td><code>MODEL_API_BASE_URL</code></td><td><code>http://127.0.0.1:8001</code></td><td>OpenAI 兼容接口的 base_url</td></tr>
+    <tr><td><code>MODEL_API_KEY</code></td><td>无</td><td>放进 <code>Authorization: Bearer</code></td></tr>
+    <tr><td><code>MODEL_NAME</code></td><td><code>demo</code></td><td>请求体里的 <code>model</code></td></tr>
+  </table>
+
+  <h3>状态码映射</h3>
+  <table>
+    <tr><th>情况</th><th>异常</th><th>状态码</th></tr>
+    <tr><td>成功</td><td>—</td><td><span class="pill ok">200</span></td></tr>
+    <tr><td><code>question</code> 为空或超过 2000 字</td><td>Pydantic 校验（FastAPI 自动）</td><td><span class="pill warn">422</span></td></tr>
+    <tr><td>上游模型连不上 / 状态错误 / 结构不对</td><td><code>httpx.HTTPError</code>、<code>ModelProtocolError</code></td><td><span class="pill err">502</span></td></tr>
+    <tr><td>步数用尽、工具错误太多</td><td><code>StepLimitExceeded</code>、<code>ToolErrorBudgetExceeded</code></td><td><span class="pill err">502</span></td></tr>
+    <tr><td>整体截止时间到</td><td><code>RunTimeout</code></td><td><span class="pill err">504</span></td></tr>
+  </table>
+</section>
+
+<!-- ===================== 8 ===================== -->
+<section id="flow">
+  <h2 class="sec"><span class="num">8</span>一次请求的完整流程</h2>
+  <p>以 <code>POST /runs {"question": "上海天气怎么样？"}</code> 为例，跟踪 <code>messages</code> 是如何一步步变化的。</p>
+
+  <div class="step-label">STEP 0 · FastAPI 收到请求</div>
+  <div class="msg user">
+    <div class="role">user</div>
+    <div class="body">FastAPI 校验 <code>RunRequest</code>，构造初始消息列表。
+<pre>{"role": "user", "content": "上海天气怎么样？"}</pre></div>
+  </div>
+
+  <div class="step-label">STEP 1 · 第 1 次调用 model.complete（messages 长度 1，tools 长度 2）</div>
+  <div class="msg assistant">
+    <div class="role">assistant</div>
+    <div class="body">模型没有直接回答，而是返回了工具调用意图。<strong>此时什么都还没执行。</strong>
+<pre>{"role": "assistant", "content": null,
+ "tool_calls": [{"id": "call_weather", "type": "function",
+                 "function": {"name": "get_weather", "arguments": "{\"city\": \"上海\"}"}}]}</pre></div>
+  </div>
+
+  <div class="step-label">STEP 2 · _execute_call：过六道门，然后执行 get_weather</div>
+  <div class="msg tool">
+    <div class="role">tool</div>
+    <div class="body">结果以 <code>role=tool</code> 追加，带上原来的 <code>tool_call_id</code>，内容是 JSON 字符串。同时记录一条 <code>ToolCallRecord</code>。
+<pre>{"role": "tool", "tool_call_id": "call_weather",
+ "content": "{\"city\": \"上海\", \"condition\": \"多云\", \"temperature_c\": 18, \"humidity\": 0.62}"}</pre></div>
+  </div>
+
+  <div class="step-label">STEP 3 · 第 2 次调用 model.complete（messages 长度 3）</div>
+  <div class="msg assistant">
+    <div class="role">assistant</div>
+    <div class="body">模型看到了工具结果，这次没有 <code>tool_calls</code> → Loop 返回最终回答。<code>steps = 2</code>。
+<pre>{"role": "assistant", "content": "上海当前多云，气温 18℃，湿度 62%。"}</pre></div>
+  </div>
+
+  <div class="step-label">STEP 4 · 响应</div>
+<pre><span class="file">POST /runs 的响应</span>
+{
+  <span class="str">"answer"</span>: <span class="str">"上海当前多云，气温 18℃，湿度 62%。"</span>,
+  <span class="str">"steps"</span>: 2,
+  <span class="str">"tool_calls"</span>: [{
+    <span class="str">"tool_call_id"</span>: <span class="str">"call_weather"</span>,
+    <span class="str">"name"</span>: <span class="str">"get_weather"</span>,
+    <span class="str">"idempotency_key"</span>: <span class="str">"61ce17f5…:call_weather"</span>,
+    <span class="str">"args_summary"</span>: <span class="str">"{\"city\": \"上海\"}"</span>,
+    <span class="str">"status"</span>: <span class="str">"ok"</span>,
+    <span class="str">"duration_ms"</span>: 0.03,
+    <span class="str">"detail"</span>: <span class="kw">null</span>
+  }]
+}</pre>
+
+  <div class="callout">
+    如果是真实模型，STEP 1 和 STEP 3 的每一次 <code>model.complete</code> 都对应一次 <code>POST /v1/chat/completions</code>；工具执行（STEP 2）发生在<strong>你的进程里</strong>，模型从不接触它。
+  </div>
+</section>
+
+<!-- ===================== 9 ===================== -->
+<section id="stop">
+  <h2 class="sec"><span class="num">9</span>停止条件与错误处理</h2>
+  <h3>Run 级别：Loop 如何停止</h3>
+  <table>
+    <tr><th>条件</th><th>结果</th><th>默认值</th><th>测试</th></tr>
+    <tr><td>模型不再请求工具</td><td><span class="pill ok">成功</span> 返回 <code>RunResult</code></td><td>—</td><td><code>test_final_answer_without_tool</code></td></tr>
+    <tr><td>步数用尽</td><td><span class="pill err">StepLimitExceeded</span></td><td><code>max_steps=8</code></td><td><code>test_step_limit_exceeded</code></td></tr>
+    <tr><td>整体截止时间到</td><td><span class="pill err">RunTimeout</span></td><td><code>timeout=30.0</code></td><td><code>test_model_timeout_enters_terminal_state</code></td></tr>
+    <tr><td>外部取消</td><td><span class="pill err">CancelledError</span> 原样向上抛</td><td>—</td><td><code>test_external_cancellation_propagates_and_cleans_up</code></td></tr>
+    <tr><td>工具错误太多</td><td><span class="pill err">ToolErrorBudgetExceeded</span></td><td><code>max_tool_errors=4</code></td><td><code>test_tool_error_budget_exhausted</code></td></tr>
+  </table>
+
+  <h3>工具级别：出错不崩溃，把错误喂回模型</h3>
+  <table>
+    <tr><th>status</th><th>触发条件</th><th>工具是否执行</th><th>模型看到什么</th></tr>
+    <tr><td><code>unknown_tool</code></td><td>工具名没注册</td><td>否</td><td>错误 + 可用工具列表</td></tr>
+    <tr><td><code>invalid_json</code></td><td><code>arguments</code> 不是 JSON，或不是对象</td><td>否</td><td>解析错误信息</td></tr>
+    <tr><td><code>validation_failed</code></td><td>缺必填字段、类型不对、多余字段</td><td>否</td><td>逐字段的校验错误</td></tr>
+    <tr><td><code>tool_timeout</code></td><td>超过 <code>Tool.timeout</code></td><td>是（被取消）</td><td>超时信息</td></tr>
+    <tr><td><code>tool_error</code></td><td><code>fn</code> 抛异常</td><td>是</td><td>异常类型名 + 消息</td></tr>
+    <tr><td><code>result_truncated</code></td><td>结果超过 4000 字符</td><td>是</td><td>前 4000 字符预览</td></tr>
+  </table>
+  <div class="callout">
+    工具级错误计入 <code>max_tool_errors</code> 预算。连续失败达到上限时 Loop 终止，避免一个坏工具让流程无限继续。
+  </div>
+</section>
+
+<!-- ===================== 10 ===================== -->
+<section id="tests">
+  <h2 class="sec"><span class="num">10</span>测试覆盖（34 个用例）</h2>
+  <h3>test_loop.py · FakeModel 八类确定性场景</h3>
+  <p><code>FakeModel</code> 按顺序吐出预设回复，记录每次被调用时的消息数和工具数，不访问网络、没有随机性。</p>
+  <table>
+    <tr><th>#</th><th>场景</th><th>FakeModel 行为</th><th>正确结果</th><th>测试函数</th></tr>
+    <tr><td>1</td><td>正常回答</td><td>直接返回 assistant 文本</td><td>返回文本，不执行任何工具</td><td><code>test_final_answer_without_tool</code></td></tr>
+    <tr><td>2</td><td>单次工具调用</td><td>一个工具调用，再返回最终文本</td><td>工具执行一次，<code>tool_call_id</code> 对得上</td><td><code>test_single_tool_call</code></td></tr>
+    <tr><td>3</td><td>连续工具调用</td><td>两个不同工具，分两步</td><td>按顺序执行，消息链 <code>user/a/t/a/t/a</code></td><td><code>test_two_sequential_tool_calls</code></td></tr>
+    <tr><td>4</td><td>未知工具</td><td><code>delete_database</code></td><td>返回结构化错误，不崩溃</td><td><code>test_unknown_tool_returns_structured_error</code></td></tr>
+    <tr><td>5</td><td>非法 JSON</td><td><code>"{not json"</code></td><td>识别为协议错误并记录</td><td><code>test_invalid_json_arguments</code></td></tr>
+    <tr><td>6</td><td>参数校验失败</td><td><code>{}</code> 缺必填字段</td><td>不执行工具，返回校验错误</td><td><code>test_validation_failure_missing_required_field</code></td></tr>
+    <tr><td>7</td><td>超过步数</td><td>一直返回工具调用</td><td>到上限终止，模型只被调 3 次</td><td><code>test_step_limit_exceeded</code></td></tr>
+    <tr><td>8</td><td>超时或取消</td><td><code>HangingModel</code> 挂起 60 秒</td><td>明确终态，挂起任务被取消</td><td><code>test_model_timeout_enters_terminal_state</code><br><code>test_external_cancellation_propagates_and_cleans_up</code></td></tr>
+  </table>
+  <p>额外覆盖：单消息多个工具调用、多余字段被拒、工具超时、结果截断、错误预算、<strong>同一场景连续运行三次结果一致</strong>、工具声明格式。</p>
+
+  <h3>test_model_http.py · MockTransport 网络测试</h3>
+  <table>
+    <tr><th>模拟情况</th><th>预期</th></tr>
+    <tr><td>正常响应</td><td>解析出 message；请求路径、请求体、Authorization 正确</td></tr>
+    <tr><td>429 一次后成功</td><td>重试一次后成功，共 2 次请求</td></tr>
+    <tr><td>一直 429</td><td><span class="pill err">HTTPStatusError</span>，共 3 次请求（1 + 2 次重试）</td></tr>
+    <tr><td>503</td><td>重试后 <span class="pill err">HTTPStatusError</span></td></tr>
+    <tr><td>400</td><td><span class="pill err">HTTPStatusError</span>，不重试</td></tr>
+    <tr><td>连接失败</td><td><span class="pill err">httpx.RequestError</span></td></tr>
+    <tr><td>延迟五秒</td><td>整体 deadline 触发 <span class="pill err">TimeoutError</span></td></tr>
+    <tr><td>非法 JSON / 缺 choices</td><td><span class="pill err">ModelProtocolError</span>，消息里带 request_id</td></tr>
+    <tr><td>build_client 配置</td><td>分阶段超时、连接池上限、鉴权头</td></tr>
+  </table>
+
+  <h3>test_main.py · ASGITransport 接口测试</h3>
+  <ul>
+    <li>fake 后端下 <code>/runs</code> 调一次工具，<code>steps == 2</code></li>
+    <li>不涉及工具时 <code>steps == 1</code>，<code>tool_calls</code> 为空</li>
+    <li>空问题返回 422</li>
+    <li>http 后端：多次请求复用同一个 Client，关闭后 <code>is_closed</code> 为真</li>
+    <li>上游连接失败返回 502</li>
+  </ul>
+</section>
+
+<!-- ===================== 11 ===================== -->
+<section id="run">
+  <h2 class="sec"><span class="num">11</span>运行与验收</h2>
+<pre><span class="file">在项目根目录执行</span>
+<span class="cmt"># 启动服务（默认 fake 后端）</span>
+uv run uvicorn week1demo.main:app --reload
+curl -X POST localhost:8000/runs -H <span class="str">"Content-Type: application/json"</span> \
+     -d <span class="str">'{"question": "上海天气怎么样？"}'</span>
+
+<span class="cmt"># 接真实模型（OpenAI 兼容接口）</span>
+W1_MODEL_BACKEND=http MODEL_API_BASE_URL=https://api.example.com/v1 \
+MODEL_API_KEY=sk-xxx MODEL_NAME=your-model \
+uv run uvicorn week1demo.main:app --reload
+
+<span class="cmt"># CI 顺序：Ruff 最快先跑，mypy 和 pytest 在后面</span>
+uv run ruff check src/week1demo
+uv run ruff format --check src/week1demo
+uv run mypy
+uv run pytest -q</pre>
+  <h3>最近一次验证结果</h3>
+  <table>
+    <tr><th>检查</th><th>结果</th></tr>
+    <tr><td><code>ruff check</code> / <code>ruff format --check</code></td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td><code>mypy</code>（strict，16 个文件）</td><td><span class="pill ok">通过</span></td></tr>
+    <tr><td><code>pytest</code>，连续 3 次</td><td><span class="pill ok">34 passed × 3</span></td></tr>
+    <tr><td>uvicorn 真实启动 + curl</td><td><span class="pill ok">200 / 422 符合预期</span></td></tr>
+  </table>
+</section>
+
+<!-- ===================== 12 ===================== -->
+<section id="diff">
+  <h2 class="sec"><span class="num">12</span>与教程的有意差异</h2>
+  <table>
+    <tr><th>教程</th><th>这里</th><th>原因</th></tr>
+    <tr><td>手写 JSON Schema 做参数校验</td><td>Pydantic 模型，<code>model_json_schema()</code> 自动生成声明</td><td>零新依赖，声明和校验不会不一致</td></tr>
+    <tr><td>目录 <code>app/</code></td><td><code>src/week1demo/</code></td><td>与现有 <code>fastapilearning</code> 并列，同一 uv 项目</td></tr>
+    <tr><td>一个工具</td><td>两个工具（天气、温度换算）</td><td>“连续调用不同工具”的测试需要</td></tr>
+    <tr><td>无重试</td><td>模型调用对 429 / 503 有限重试</td><td>示范“分类后再决定重试”，且模型调用无副作用</td></tr>
+    <tr><td>延迟五秒用 MockTransport</td><td>MockTransport 不管超时，改用 <code>asyncio.wait_for</code> 整体 deadline</td><td>httpx 的超时由真实 transport 实现</td></tr>
+    <tr><td>只有测试用 FakeModel</td><td>多一个 <code>RuleBasedModel</code> 作为默认后端</td><td>没有 API key 也能跑通 <code>/runs</code></td></tr>
+  </table>
+  <div class="callout warn">
+    整个项目跑 <code>ruff check .</code> 时，<code>src/fastapilearning/main.py:2</code> 仍有一个未使用导入（<code>from turtle import title</code>），属于 week1demo 之外的既有代码，未改动。
+  </div>
+</section>
+
+<footer>
+  week1demo · 生成于 FastAPI_Learning 项目 · 对应教程「05 串联实战：把三者串起来，完成一个可测试的 W1 Agent Loop」
+</footer>
+
+</main>
+</div>
+</body>
+</html>
